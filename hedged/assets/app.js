@@ -363,6 +363,173 @@ function buildCompareSvg(d1Reviewers, d2Reviewers) {
     </div>`;
 }
 
+function buildLlmImplementationPlan(pkg, tierId, onlyUnchecked) {
+  const tierOrder = { '2h': ['2h'], '4h': ['2h', '4h'], '6h': ['2h', '4h', '6h'] };
+  const allowed = tierOrder[tierId] || ['2h'];
+  const tier = (pkg.tiers || []).find((t) => t.id === tierId) || pkg.tiers[0];
+  const st = getChecklistState();
+  const items = (pkg.edits || []).filter((e) => allowed.includes(e.tier) && (!onlyUnchecked || !st[e.id]));
+  const totalMin = items.reduce((a, b) => a + (b.minutes || 0), 0);
+
+  const lines = [
+    `# AGY Gemini Neon Editing Plan — *Hedged* (${tier.label})`,
+    ``,
+    `- **Target Manuscript:** \`${pkg.manuscript_file}\``,
+    `- **Target KDP PDF:** \`${pkg.pdf_file}\``,
+    `- **Selected Tier:** ${tier.label} (${tier.badge}) — ${items.length} edits (~${totalMin} min)`,
+    `- **Zero-Cascade Guardrail:** ${pkg.zero_cascade_promise}`,
+    ``,
+    `## Strict Execution Rules for Editing Agent`,
+    `1. Apply ONLY the exact edits listed below. Do NOT rewrite surrounding paragraphs, relocate chapters/flashbacks, or alter Jamie's voice.`,
+    `2. Preserve smart curly quotes (\u201c \u201d \u2019), em-dashes (\u2014), and Markdown chapter headings verbatim.`,
+    `3. After applying all manuscript edits, run grep verification for every target string and present a clean unified diff summary for Jamie's final sign-off.`,
+    `4. For KDP PDF / front-back-matter items, output the exact ready-to-paste text block so Jamie can drop it into her layout document before re-exporting.`,
+    ``,
+    `## Concrete Edit Checklist (${items.length} Items)`,
+    ``,
+  ];
+  items.forEach((e, idx) => {
+    lines.push(`### ${idx + 1}. [${e.id}] ${e.title} (${e.location} · ~${e.minutes} min · ${e.tier.toUpperCase()})`);
+    lines.push(`- **File:** \`${e.target_file}\``);
+    lines.push(`- **Why Safe (Zero Cascade):** ${e.why_safe}`);
+    lines.push(`- **Find:** \`${e.find}\``);
+    lines.push(`- **Replace:** \`${e.replace}\``);
+    lines.push(`- **Agent Instruction:** ${e.llm_instruction}`);
+    lines.push(``);
+  });
+  return lines.join('\n');
+}
+
+function renderEditItemCard(e, state) {
+  const isChecked = Boolean(state[e.id]);
+  const tierBadge = e.tier === '2h' ? 'status-fixed' : (e.tier === '4h' ? 'status-partial' : 'status-new');
+  return `
+    <div class="triage-item ${isChecked ? 'checked' : ''}">
+      <input type="checkbox" class="triage-check edit-pkg-box" data-id="${escapeHtml(e.id)}" ${isChecked ? 'checked' : ''} />
+      <div>
+        <div class="triage-head">
+          <span class="agree-pill ${tierBadge}">${e.tier.toUpperCase()} · ~${e.minutes}m</span>
+          <span class="badge badge-model">${escapeHtml(e.id)}</span>
+          <span class="badge badge-pdf">${escapeHtml(e.location)}</span>
+          <span class="triage-title">${escapeHtml(e.title)}</span>
+        </div>
+        <div class="triage-evidence" style="margin-top:0.25rem"><strong>Zero-Cascade Note:</strong> ${escapeHtml(e.why_safe)}</div>
+        <div class="edit-find-replace">
+          <div class="edit-box-find"><strong>Find:</strong> ${escapeHtml(e.find)}</div>
+          <div class="edit-box-replace"><strong>Replace:</strong> ${escapeHtml(e.replace)}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function openEditingBudgetModal(pkg, initialTier) {
+  let activeTier = initialTier || '2h';
+  let activeTab = 'human';
+  let onlyUnchecked = false;
+
+  let backdrop = document.getElementById('edit-budget-modal');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'edit-budget-modal';
+    backdrop.className = 'modal-backdrop';
+    document.body.appendChild(backdrop);
+  }
+  backdrop.hidden = false;
+
+  function draw() {
+    const tierOrder = { '2h': ['2h'], '4h': ['2h', '4h'], '6h': ['2h', '4h', '6h'] };
+    const allowed = tierOrder[activeTier] || ['2h'];
+    const tierObj = pkg.tiers.find((t) => t.id === activeTier) || pkg.tiers[0];
+    const items = pkg.edits.filter((e) => allowed.includes(e.tier));
+    const st = getChecklistState();
+    const doneCnt = items.filter((e) => st[e.id]).length;
+    const totalMin = items.reduce((a, b) => a + (b.minutes || 0), 0);
+    const llmText = buildLlmImplementationPlan(pkg, activeTier, onlyUnchecked);
+
+    backdrop.innerHTML = `
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-label="Editing Budget Selector">
+        <div class="modal-head">
+          <div>
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--sage);font-weight:700">Zero-Cascade Editing Planner · Dual Human &amp; AGY Neon Suite</div>
+            <h2 style="margin:0.15rem 0 0;font-family:var(--serif);font-size:1.35rem">${escapeHtml(tierObj.label)} (${items.length} Edits · ~${totalMin} min · ${doneCnt}/${items.length} done)</h2>
+          </div>
+          <button class="modal-close" id="close-edit-modal" type="button">✕ Close</button>
+        </div>
+        <div class="modal-body">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.65rem;margin-bottom:0.9rem">
+            <div class="pill-group" id="modal-tier-pills">
+              ${pkg.tiers.map((t) => `<button class="filter-pill ${activeTier === t.id ? 'active' : ''}" data-tier="${t.id}" type="button">${escapeHtml(t.short_label)} (~${t.estimated_minutes}m)</button>`).join('')}
+            </div>
+            <div class="pill-group" id="modal-view-pills">
+              <button class="filter-pill ${activeTab === 'human' ? 'active' : ''}" data-mtab="human" type="button">Jamie's Checklist</button>
+              <button class="filter-pill ${activeTab === 'llm' ? 'active' : ''}" data-mtab="llm" type="button">AGY Neon LLM Plan</button>
+            </div>
+          </div>
+
+          <div class="verdict-banner" style="margin:0 0 1rem;padding:0.75rem 1rem">
+            <strong>${escapeHtml(tierObj.badge)}:</strong> ${escapeHtml(tierObj.subtitle)}
+            <div style="font-size:0.84rem;color:var(--ink-soft);margin-top:0.25rem"><strong>Zero-Cascade Guarantee:</strong> ${escapeHtml(pkg.zero_cascade_promise)}</div>
+          </div>
+
+          ${
+            activeTab === 'human'
+              ? `
+            <div style="display:flex;justify-content:flex-end;margin-bottom:0.75rem">
+              <button class="btn-accent" id="modal-copy-llm-quick" type="button">Copy ${escapeHtml(tierObj.short_label)} AGY Neon Plan</button>
+            </div>
+            <div class="triage-list">${items.map((e) => renderEditItemCard(e, st)).join('')}</div>`
+              : `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem">
+              <label style="font-size:0.84rem;display:flex;align-items:center;gap:0.4rem;cursor:pointer">
+                <input type="checkbox" id="modal-only-unchecked" ${onlyUnchecked ? 'checked' : ''} />
+                <span>Include only unchecked items</span>
+              </label>
+              <button class="btn-accent" id="modal-copy-llm-btn" type="button">Copy Full AGY Neon Plan to Clipboard</button>
+            </div>
+            <pre class="llm-plan-pre">${escapeHtml(llmText)}</pre>`
+          }
+        </div>
+      </div>`;
+
+    backdrop.querySelector('#close-edit-modal').addEventListener('click', () => { backdrop.hidden = true; });
+    backdrop.onclick = (ev) => { if (ev.target === backdrop) backdrop.hidden = true; };
+    backdrop.querySelectorAll('#modal-tier-pills .filter-pill').forEach((b) => {
+      b.addEventListener('click', () => { activeTier = b.dataset.tier; draw(); });
+    });
+    backdrop.querySelectorAll('#modal-view-pills .filter-pill').forEach((b) => {
+      b.addEventListener('click', () => { activeTab = b.dataset.mtab; draw(); });
+    });
+    backdrop.querySelector('#modal-only-unchecked')?.addEventListener('change', (ev) => {
+      onlyUnchecked = ev.target.checked;
+      draw();
+    });
+    const copyHandler = async (btn) => {
+      try {
+        await navigator.clipboard.writeText(buildLlmImplementationPlan(pkg, activeTier, onlyUnchecked));
+        const orig = btn.textContent;
+        btn.textContent = 'Copied to Clipboard ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      } catch {
+        alert('Copy failed — switch to the AGY Neon LLM Plan tab and select all.');
+      }
+    };
+    backdrop.querySelector('#modal-copy-llm-btn')?.addEventListener('click', (ev) => copyHandler(ev.currentTarget));
+    backdrop.querySelector('#modal-copy-llm-quick')?.addEventListener('click', (ev) => copyHandler(ev.currentTarget));
+    backdrop.querySelectorAll('.edit-pkg-box').forEach((cb) => {
+      cb.addEventListener('change', (ev) => {
+        setChecklistItem(ev.target.dataset.id, ev.target.checked);
+        draw();
+        // Sync any matching checkboxes on the main page
+        document.querySelectorAll(`.edit-pkg-box[data-id="${ev.target.dataset.id}"]`).forEach((other) => {
+          other.checked = ev.target.checked;
+          other.closest('.triage-item')?.classList.toggle('checked', ev.target.checked);
+        });
+      });
+    });
+  }
+  draw();
+}
+
 function renderComparePortal(bundle) {
   const d1 = bundle.drafts.draft1;
   const d2 = bundle.drafts.draft2;
@@ -473,6 +640,44 @@ function renderComparePortal(bundle) {
           </div>
         </header>
 
+        ${
+          comp.editing_packages
+            ? `
+        <section class="sweep-card" id="final-2h-sweep">
+          <div class="sweep-header">
+            <div>
+              <span class="kicker" style="margin-bottom:0.2rem;display:inline-block">Jamie's Quick-Start Finish Line · Zero Rewrite Risk</span>
+              <h2 style="margin:0;font-family:var(--serif);font-size:1.45rem">Final 2-Hour Proof Sweep (9 Surgical Edits · ~105 min)</h2>
+              <p style="margin:0.3rem 0 0;font-size:0.88rem;color:var(--ink-soft)">You've already cleared 11/11 Draft 1 defects. Complete these 9 isolated Find-and-Replace &amp; KDP proof checks to publish cleanly—zero plot changes, zero cascading dependencies.</p>
+            </div>
+            <div class="sweep-actions">
+              <button class="btn-accent" id="btn-open-budget-modal" type="button">Choose Editing Budget (2h / 4h / 6h)</button>
+              <button class="btn-outline" id="btn-copy-2h-llm" type="button">Copy 2h AGY Neon Plan</button>
+            </div>
+          </div>
+          <div class="triage-list" id="sweep-2h-list"></div>
+        </section>
+
+        <section class="section-block" id="editorial-overview">
+          <div class="section-header">
+            <h2>Editorial Overview — All Proposed Safe Edits (2h / 4h / 6h)</h2>
+            <span class="section-sub">Click any budget tier below to open the interactive dual-purpose modal (Jamie's Checklist + Copyable AGY Gemini Neon Plan)</span>
+          </div>
+          <div class="tier-cards-grid" id="tier-cards-grid"></div>
+          <div class="controls-bar">
+            <div class="pill-group" id="eo-filters">
+              <button class="filter-pill active" data-tier="ALL" type="button">All Safe Edits (${comp.editing_packages.edits.length})</button>
+              <button class="filter-pill" data-tier="2h" type="button">2-Hour Floor (${comp.editing_packages.edits.filter((e) => e.tier === '2h').length})</button>
+              <button class="filter-pill" data-tier="4h" type="button">4-Hour Additions (${comp.editing_packages.edits.filter((e) => e.tier === '4h').length})</button>
+              <button class="filter-pill" data-tier="6h" type="button">6-Hour Additions (${comp.editing_packages.edits.filter((e) => e.tier === '6h').length})</button>
+            </div>
+            <button class="btn-outline" id="btn-open-budget-modal-2" type="button">Open 2h / 4h / 6h Modal</button>
+          </div>
+          <div class="triage-list" id="editorial-overview-list"></div>
+        </section>`
+            : ''
+        }
+
         <section class="section-block" id="persona-deltas">
           <div class="section-header">
             <h2>Per-Persona Before vs. After Shifts (7 Readers)</h2>
@@ -521,6 +726,81 @@ function renderComparePortal(bundle) {
         </section>
       </main>
     </div>`;
+
+  // Wire Final 2-Hour Proof Sweep & Editorial Overview (2h / 4h / 6h Modal)
+  if (comp.editing_packages) {
+    const pkg = comp.editing_packages;
+    function wireEditBoxes(container) {
+      container.querySelectorAll('.edit-pkg-box').forEach((cb) => {
+        cb.addEventListener('change', (ev) => {
+          setChecklistItem(ev.target.dataset.id, ev.target.checked);
+          document.querySelectorAll(`.edit-pkg-box[data-id="${ev.target.dataset.id}"]`).forEach((other) => {
+            other.checked = ev.target.checked;
+            other.closest('.triage-item')?.classList.toggle('checked', ev.target.checked);
+          });
+        });
+      });
+    }
+
+    const sweepEl = document.getElementById('sweep-2h-list');
+    const st0 = getChecklistState();
+    sweepEl.innerHTML = pkg.edits.filter((e) => e.tier === '2h').map((e) => renderEditItemCard(e, st0)).join('');
+    wireEditBoxes(sweepEl);
+
+    const tierGrid = document.getElementById('tier-cards-grid');
+    tierGrid.innerHTML = pkg.tiers
+      .map((t) => {
+        const order = { '2h': ['2h'], '4h': ['2h', '4h'], '6h': ['2h', '4h', '6h'] }[t.id];
+        const count = pkg.edits.filter((e) => order.includes(e.tier)).length;
+        return `
+          <div class="tier-card" data-open-tier="${t.id}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+              <span class="badge ${t.id === '2h' ? 'status-fixed' : (t.id === '4h' ? 'status-partial' : 'status-new')}">${escapeHtml(t.badge)}</span>
+              <span style="font-size:0.78rem;font-weight:700;color:var(--ink-soft)">${count} edits · ~${t.estimated_minutes} min</span>
+            </div>
+            <div class="tier-card-title">${escapeHtml(t.label)}</div>
+            <div style="font-size:0.83rem;color:var(--ink-soft)">${escapeHtml(t.subtitle)}</div>
+            <div style="margin-top:auto;padding-top:0.5rem;font-size:0.8rem;font-weight:700;color:var(--sage)">Open ${escapeHtml(t.short_label)} Modal &amp; AGY Plan →</div>
+          </div>`;
+      })
+      .join('');
+    tierGrid.querySelectorAll('.tier-card').forEach((card) => {
+      card.addEventListener('click', () => openEditingBudgetModal(pkg, card.dataset.openTier));
+    });
+
+    let eoTier = 'ALL';
+    function renderEditorialOverview() {
+      const st = getChecklistState();
+      const el = document.getElementById('editorial-overview-list');
+      const list = pkg.edits.filter((e) => eoTier === 'ALL' || e.tier === eoTier);
+      el.innerHTML = list.map((e) => renderEditItemCard(e, st)).join('');
+      wireEditBoxes(el);
+    }
+    renderEditorialOverview();
+
+    document.querySelectorAll('#eo-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#eo-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        eoTier = btn.dataset.tier;
+        renderEditorialOverview();
+      });
+    });
+
+    document.getElementById('btn-open-budget-modal')?.addEventListener('click', () => openEditingBudgetModal(pkg, '2h'));
+    document.getElementById('btn-open-budget-modal-2')?.addEventListener('click', () => openEditingBudgetModal(pkg, '2h'));
+    document.getElementById('btn-copy-2h-llm')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      try {
+        await navigator.clipboard.writeText(buildLlmImplementationPlan(pkg, '2h', false));
+        const orig = btn.textContent;
+        btn.textContent = 'Copied 2h Plan ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      } catch {
+        openEditingBudgetModal(pkg, '2h');
+      }
+    });
+  }
 
   // Wire Scorecard Filters
   let scFilter = 'ALL';
@@ -714,8 +994,9 @@ function renderDraftPortal(bundle, draftKey) {
             ${trackMeta.map((tm) => `<div class="track-chip"><span>${escapeHtml(tm.label)}</span><strong>${m.track_means[tm.id].toFixed(2)}★</strong></div>`).join('')}
           </div>
 
-          <div class="verdict-banner">
-            <strong>Launch-Readiness Verdict:</strong> ${escapeHtml(m.verdict)}
+          <div class="verdict-banner" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem">
+            <div><strong>Launch-Readiness Verdict:</strong> ${escapeHtml(m.verdict)}</div>
+            ${isV3 && draftKey === 'draft2' && bundle.comparison?.editing_packages ? `<button class="btn-accent" id="btn-d2-open-budget" type="button">Open 2h / 4h / 6h Edit Planner</button>` : ''}
           </div>
         </header>
 
@@ -955,6 +1236,9 @@ function renderDraftPortal(bundle, draftKey) {
     });
   });
 
+  if (isV3 && draftKey === 'draft2' && bundle.comparison?.editing_packages) {
+    document.getElementById('btn-d2-open-budget')?.addEventListener('click', () => openEditingBudgetModal(bundle.comparison.editing_packages, '2h'));
+  }
   if (isV3) wireModeSwitcher(bundle);
   wireGlobalShellHandlers();
 }
@@ -1302,6 +1586,9 @@ function renderDraftReviewer(bundle, draftKey, reviewerId) {
     });
   });
 
+  if (isV3 && draftKey === 'draft2' && bundle.comparison?.editing_packages) {
+    document.getElementById('btn-d2-open-budget')?.addEventListener('click', () => openEditingBudgetModal(bundle.comparison.editing_packages, '2h'));
+  }
   if (isV3) wireModeSwitcher(bundle);
   wireGlobalShellHandlers();
 }
