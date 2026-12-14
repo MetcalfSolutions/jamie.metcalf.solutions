@@ -1,12 +1,14 @@
-# Jamie Metcalf
+# Jamie Lynn Metcalf
 
-> Portfolio site for Jamie Metcalf at https://jamie.metcalf.solutions/.
+Official author website of Jamie Lynn Metcalf, Arkansas author of *Hedged: Where Magic Runs Deeper Than the River*.
 
-## Primary Pages
-- [Home & Portfolio](https://jamie.metcalf.solutions/)
+## Books
+- **Hedged: Where Magic Runs Deeper Than the River** (Debut novel, small-town folkloric urban fantasy mystery)
+  - Paperback launch: Tuesday, January 19, 2027 (6x9, $16.99, ISBN 9798145989656)
+  - Kindle eBook launch: Tuesday, January 26, 2027 (Kindle Unlimited via KDP Select)
+  - Official book website: https://hedged.metcalf.solutions/
+- **Book 2**: In progress. Same cast, same town, Eanesbrook.
 
-## Machine-Readable Discovery
-- [Robots Policy](https://jamie.metcalf.solutions/robots.txt)
-
-## AI Content Signals
-- `Content-Signal: ai-train=yes, search=yes, ai-input=yes` (fully permissive for AI training, search indexing, and AI input/RAG).
+## Contact
+- Email: jamie@metcalf.solutions
+- Website: https://jamie.metcalf.solutions/

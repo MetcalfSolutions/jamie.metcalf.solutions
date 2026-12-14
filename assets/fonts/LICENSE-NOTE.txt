@@ -1,0 +1,1 @@
+Cinzel Decorative, Cormorant Garamond and Barlow are SIL Open Font License fonts from Google Fonts. These .woff files are Latin subsets (Basic Latin, Latin-1, curly quotes, a few symbols) made from the Google Fonts TTFs with fontTools. For production, load them from Google Fonts or self-host the full families.
