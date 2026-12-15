@@ -4,8 +4,8 @@
 window.JAMIE_SITE_CONFIG = {
   bookSiteUrl: 'https://hedged.metcalf.solutions',
   contactEmail: 'jamie@metcalf.solutions',
-  // Paste MailerLite form action URL (e.g., https://assets.mailerlite.com/jsonp/...) when ready
-  mailerLiteActionUrl: '',
+  // MailerLite Hedged Book 2 Waitlist form (Account 2867876, Form 206879483607648013)
+  mailerLiteActionUrl: 'https://assets.mailerlite.com/jsonp/2867876/forms/206879483607648013/subscribe',
   // Populate real handles once claimed; empty items stay hidden on the live page
   socials: [
     // { label: 'Instagram', handle: '@jamielynnmetcalf', url: 'https://instagram.com/...' },

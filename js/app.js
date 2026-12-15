@@ -95,9 +95,18 @@
       }
 
       if (cfg.mailerLiteActionUrl) {
-        form.action = cfg.mailerLiteActionUrl;
-        form.method = 'POST';
-        form.submit();
+        var data = new FormData(form);
+        data.append('ml-submit', '1');
+        data.append('anticsrf', 'true');
+        statusEl.textContent = 'Sending...';
+        fetch(cfg.mailerLiteActionUrl, { method: 'POST', body: data, mode: 'no-cors' })
+          .then(function () {
+            form.reset();
+            statusEl.textContent = 'Almost there. Check your inbox and click the confirmation link to join the list.';
+          })
+          .catch(function () {
+            statusEl.textContent = 'Something went wrong. Please email ' + (cfg.contactEmail || 'jamie@metcalf.solutions') + ' and I will add you.';
+          });
         return;
       }
 
