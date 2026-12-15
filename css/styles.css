@@ -701,6 +701,52 @@ section.page-sec.no-divider::after {
   width: 100%;
 }
 
+.recaptcha-wrap {
+  margin: 14px 0 16px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.email-reveal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: var(--panel);
+  border: 1.5px solid var(--glint);
+  color: var(--glint);
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.email-reveal-btn:hover {
+  background: rgba(196, 98, 45, 0.22);
+  color: var(--shimmer-butter);
+  transform: translateY(-1px);
+}
+
+.email-reveal-inline {
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed var(--glint);
+  color: #B9C8D0;
+  font-family: inherit;
+  font-size: inherit;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.email-reveal-inline:hover {
+  color: var(--glint);
+}
+
 /* Contact Section */
 .contact-grid {
   display: grid;

@@ -1,6 +1,17 @@
 (function () {
   var cfg = window.JAMIE_SITE_CONFIG || {};
 
+  function getContactEmail() {
+    if (Array.isArray(cfg.contactParts) && cfg.contactParts.length === 2) {
+      try {
+        return atob(cfg.contactParts[0]) + '@' + atob(cfg.contactParts[1]);
+      } catch (e) {
+        return '';
+      }
+    }
+    return '';
+  }
+
   // 1. Seeded amber fireflies & star glints (deterministic, GPU-friendly)
   var seed = 7;
   function rand() {
@@ -52,7 +63,23 @@
     });
   }
 
-  // 3. Config-driven social links (hidden until real handles are supplied)
+  // 3. Click-to-reveal email obfuscation
+  document.querySelectorAll('[data-email-reveal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var addr = getContactEmail();
+      if (!addr) return;
+      var a = document.createElement('a');
+      a.href = 'mailto:' + addr;
+      a.textContent = addr;
+      if (btn.dataset.emailClass) {
+        a.className = btn.dataset.emailClass;
+      }
+      btn.replaceWith(a);
+      a.focus();
+    });
+  });
+
+  // 4. Config-driven social links (hidden until real handles are supplied)
   var socialWrap = document.getElementById('social-column');
   var socialList = document.getElementById('social-list');
   if (socialWrap && socialList) {
@@ -73,13 +100,14 @@
     }
   }
 
-  // 4. MailerLite-ready waitlist form with clean fallback
+  // 5. MailerLite waitlist form with real CORS JSON parsing & reCAPTCHA validation
   var form = document.getElementById('waitlist-form');
   if (form) {
     var emailInput = document.getElementById('waitlist-email');
     var nameInput = document.getElementById('waitlist-name');
     var emailErr = document.getElementById('waitlist-email-error');
     var statusEl = document.getElementById('waitlist-status');
+    var submitBtn = form.querySelector('button[type="submit"]');
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -95,28 +123,63 @@
       }
 
       if (cfg.mailerLiteActionUrl) {
+        if (window.grecaptcha && typeof window.grecaptcha.getResponse === 'function') {
+          var token = window.grecaptcha.getResponse();
+          if (!token) {
+            statusEl.textContent = 'Please check the verification box above before joining.';
+            return;
+          }
+        }
+
         var data = new FormData(form);
         data.append('ml-submit', '1');
         data.append('anticsrf', 'true');
+        if (submitBtn) submitBtn.disabled = true;
         statusEl.textContent = 'Sending...';
-        fetch(cfg.mailerLiteActionUrl, { method: 'POST', body: data, mode: 'no-cors' })
-          .then(function () {
-            form.reset();
-            statusEl.textContent = 'Almost there. Check your inbox and click the confirmation link to join the list.';
+
+        fetch(cfg.mailerLiteActionUrl, {
+          method: 'POST',
+          body: data,
+          headers: { 'Accept': 'application/json' }
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (json) {
+            if (json && json.success) {
+              form.reset();
+              if (window.grecaptcha && typeof window.grecaptcha.reset === 'function') {
+                window.grecaptcha.reset();
+              }
+              statusEl.textContent = 'Almost there. Check your inbox and click the confirmation link to join the list.';
+            } else {
+              var msg = (json && json.message) || '';
+              if (!msg && json && json.errors && json.errors.fields && json.errors.fields.email) {
+                msg = json.errors.fields.email[0];
+              }
+              if (window.grecaptcha && typeof window.grecaptcha.reset === 'function') {
+                window.grecaptcha.reset();
+              }
+              statusEl.textContent = msg || 'Unable to complete signup right now. Please use the Contact section below.';
+            }
           })
           .catch(function () {
-            statusEl.textContent = 'Something went wrong. Please email ' + (cfg.contactEmail || 'jamie@metcalf.solutions') + ' and I will add you.';
+            statusEl.textContent = 'Something went wrong. Please use the Contact section below and I will add you.';
+          })
+          .finally(function () {
+            if (submitBtn) submitBtn.disabled = false;
           });
         return;
       }
 
-      var subject = encodeURIComponent('Hedged Launch & Book 2 Waitlist');
-      var body = encodeURIComponent(
-        'Hi Jamie,\n\nPlease add me to the Hedged launch-day note and Book 2 waitlist.\n\nName: ' +
-        (name || 'Reader') + '\nEmail: ' + email + '\n'
-      );
-      window.location.href = 'mailto:' + (cfg.contactEmail || 'jamie@metcalf.solutions') + '?subject=' + subject + '&body=' + body;
-      statusEl.textContent = 'Opening your email app to send your waitlist note to ' + (cfg.contactEmail || 'jamie@metcalf.solutions') + '.';
+      var target = getContactEmail();
+      if (target) {
+        var subject = encodeURIComponent('Hedged Launch & Book 2 Waitlist');
+        var body = encodeURIComponent(
+          'Hi Jamie,\n\nPlease add me to the Hedged launch-day note and Book 2 waitlist.\n\nName: ' +
+          (name || 'Reader') + '\nEmail: ' + email + '\n'
+        );
+        window.location.href = 'mailto:' + target + '?subject=' + subject + '&body=' + body;
+        statusEl.textContent = 'Opening your email app to send your waitlist note.';
+      }
     });
   }
 })();

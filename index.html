@@ -24,7 +24,6 @@
         "@id": "https://jamie.metcalf.solutions/#author",
         "name": "Jamie Lynn Metcalf",
         "url": "https://jamie.metcalf.solutions/",
-        "email": "mailto:jamie@metcalf.solutions",
         "jobTitle": "Author",
         "homeLocation": {
           "@type": "Place",
@@ -184,6 +183,9 @@
               <input class="field-input" id="waitlist-email" name="fields[email]" type="email" autocomplete="email" required placeholder="you@example.com" aria-describedby="waitlist-email-error">
               <div class="field-error" id="waitlist-email-error" role="alert"></div>
             </div>
+            <div class="recaptcha-wrap">
+              <div class="g-recaptcha" data-sitekey="6Lf1KHQUAAAAAFNKEX1hdSWCS3mRMv4FlFaNslaD" data-theme="dark"></div>
+            </div>
             <button class="btn btn-full" type="submit">Join the Waitlist</button>
             <div class="form-status" id="waitlist-status" aria-live="polite"></div>
           </form>
@@ -196,7 +198,7 @@
         <div>
           <div class="lab">Contact</div>
           <h2 class="sh" id="contact-heading">Say hello</h2>
-          <a class="contact-email" href="mailto:jamie@metcalf.solutions">jamie@metcalf.solutions</a>
+          <button class="email-reveal-btn" type="button" data-email-reveal data-email-class="contact-email">Click to reveal email</button>
           <p class="mute">Reader notes, book club and library requests, and interviews.</p>
         </div>
         <div id="social-column" hidden>
@@ -213,11 +215,12 @@
       <span>&copy; 2026 Jamie Lynn Metcalf</span>
       <div class="foot-links">
         <a href="https://hedged.metcalf.solutions">hedged.metcalf.solutions</a>
-        <a href="mailto:jamie@metcalf.solutions">jamie@metcalf.solutions</a>
+        <button class="email-reveal-inline" type="button" data-email-reveal>Click to reveal email</button>
       </div>
     </div>
   </footer>
 
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
   <script src="js/site-config.js"></script>
   <script src="js/app.js"></script>
 </body>
