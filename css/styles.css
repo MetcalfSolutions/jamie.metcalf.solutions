@@ -916,3 +916,97 @@ footer.site-footer {
     width: 100%;
   }
 }
+
+/* Automatic OS Light Mode (River Parchment & Night Steel) */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #F6EFE0;
+    --panel: #EFE6D3;
+    --panel2: #E7DCC5;
+    --ink: #0F1B24;
+    --mute: #3C525F;
+    --line: #CFC3AE;
+    --lab: #94461B;
+    --h: #0F1B24;
+    --navbg: rgba(246, 239, 224, 0.94);
+    --navink: #0F1B24;
+  }
+
+  a {
+    color: #94461B;
+  }
+
+  a:hover {
+    color: #6E3110;
+  }
+
+  .sh {
+    background-image: linear-gradient(100deg, #0F1B24 0 42%, #A94F25 50%, #0F1B24 58% 100%);
+  }
+
+  .hero .sh,
+  .band .sh {
+    background-image: linear-gradient(100deg, #F6EFE0 0 42%, #FFE7A6 50%, #F6EFE0 58% 100%);
+  }
+
+  .nav-links a:hover,
+  .nav-links a:focus-visible {
+    color: #94461B;
+    border-bottom-color: #A94F25;
+  }
+
+  .brand:hover {
+    color: #94461B;
+  }
+
+  .btn.o {
+    border-color: #94461B;
+    color: #94461B;
+  }
+
+  .btn.o:hover {
+    background: rgba(169, 79, 37, 0.12);
+    color: #6E3110;
+    border-color: #6E3110;
+  }
+
+  .hero .btn.o,
+  .band .btn.o {
+    border-color: var(--glint);
+    color: var(--glint);
+  }
+
+  .hero .btn.o:hover,
+  .band .btn.o:hover {
+    background: rgba(196, 98, 45, 0.22);
+    color: var(--shimmer-butter);
+    border-color: var(--gold);
+  }
+
+  .book-sub {
+    color: #94461B;
+  }
+
+  .contact-email {
+    color: #94461B;
+  }
+
+  .email-reveal-btn {
+    border-color: #94461B;
+    color: #94461B;
+  }
+
+  .email-reveal-btn:hover {
+    background: rgba(169, 79, 37, 0.12);
+    color: #6E3110;
+  }
+
+  .band a,
+  footer.site-footer a {
+    color: #B9C8D0;
+  }
+
+  footer.site-footer a:hover {
+    color: var(--glint);
+  }
+}
