@@ -507,14 +507,25 @@ section.page-sec.no-divider::after {
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
 }
 
+.about-bio p {
+  max-width: 66ch;
+}
+
+.about-bio .verse-note {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
 .pull-quote {
-  margin: 26px 0;
-  padding: 6px 0 6px 20px;
+  margin: 28px 0;
+  padding: 8px 0 8px 22px;
   border-left: 3px solid var(--copper);
   font-style: italic;
   font-size: clamp(19px, 2vw, 22px);
   line-height: 1.62;
   color: var(--ink);
+  max-width: 64ch;
 }
 
 /* Bella Card */
@@ -523,7 +534,7 @@ section.page-sec.no-divider::after {
   grid-template-columns: 150px minmax(0, 1fr);
   gap: 24px;
   align-items: center;
-  margin-top: 28px;
+  margin-top: 30px;
 }
 
 .bella-photo {
@@ -543,6 +554,36 @@ section.page-sec.no-divider::after {
   font-size: 18px;
   color: var(--mute);
   line-height: 1.6;
+}
+
+/* Companion Story Card ("The Chatter Is Real") */
+.chatter-card {
+  margin-top: clamp(40px, 5vw, 60px);
+  scroll-margin-top: 96px;
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+  border-top: 3px solid var(--copper);
+  background: linear-gradient(165deg, var(--panel), var(--panel2));
+}
+
+.chatter-head h3 {
+  font-size: clamp(28px, 3vw, 36px);
+  margin: 8px 0 12px;
+}
+
+.chatter-kicker {
+  font-style: italic;
+  color: var(--mute);
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.chatter-body p {
+  font-size: 19px;
+  line-height: 1.68;
+  max-width: 66ch;
 }
 
 /* Books Shelf */
@@ -858,6 +899,9 @@ footer.site-footer {
     max-width: 260px;
   }
   .about-grid {
+    grid-template-columns: 1fr;
+  }
+  .chatter-card {
     grid-template-columns: 1fr;
   }
   .author-frame {
