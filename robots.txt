@@ -7,6 +7,8 @@ Disallow: /hedged
 Allow: /
 Content-Signal: ai-train=yes, search=yes, ai-input=yes
 
+Sitemap: https://jamie.metcalf.solutions/sitemap.xml
+
 # AI Search, LLM & Scraper Crawlers (Public root allowed; /hedged/ strictly disallowed)
 User-agent: GPTBot
 Disallow: /hedged/
