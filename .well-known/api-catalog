@@ -5,13 +5,13 @@
       "service-doc": [
         {
           "href": "https://jamie.metcalf.solutions/llms.txt",
-          "type": "text/plain"
+          "type": "text/markdown"
         }
       ],
       "describedby": [
         {
-          "href": "https://jamie.metcalf.solutions/robots.txt",
-          "type": "text/plain"
+          "href": "https://jamie.metcalf.solutions/sitemap.xml",
+          "type": "application/xml"
         }
       ]
     }

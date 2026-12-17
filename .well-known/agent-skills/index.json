@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "jamie-author-info",
+      "type": "skill-md",
+      "description": "Retrieve Jamie Lynn Metcalf's official author bio, bibliography (Hedged and Book 2), behind-the-scenes stories, and contact endpoints in clean Markdown.",
+      "url": "https://jamie.metcalf.solutions/.well-known/agent-skills/jamie-author-info/SKILL.md",
+      "digest": "sha256:5c18f29e74f83e90623a575de4ead581fb056ebf12dd6d0d89871f178e6794d7"
+    }
+  ]
+}

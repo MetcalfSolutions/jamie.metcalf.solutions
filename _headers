@@ -1,11 +1,25 @@
 /
-  Link: </.well-known/api-catalog>; rel="api-catalog", </llms.txt>; rel="describedby"
+  Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/markdown", </.well-known/agent-skills/index.json>; rel="https://agentskills.io/rel/index"; type="application/json", </sitemap.xml>; rel="sitemap"; type="application/xml"
+  Vary: Accept
 
 /index.html
-  Link: </.well-known/api-catalog>; rel="api-catalog", </llms.txt>; rel="describedby"
+  Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/markdown", </.well-known/agent-skills/index.json>; rel="https://agentskills.io/rel/index"; type="application/json", </sitemap.xml>; rel="sitemap"; type="application/xml"
+  Vary: Accept
 
 /.well-known/api-catalog
-  Content-Type: application/linkset+json
+  Content-Type: application/linkset+json; charset=utf-8
+
+/.well-known/agent-skills/index.json
+  Content-Type: application/json; charset=utf-8
+
+/.well-known/agent-skills/*
+  Content-Type: text/markdown; charset=utf-8
+
+/llms.txt
+  Content-Type: text/markdown; charset=utf-8
+
+/assets/md/*
+  Content-Type: text/markdown; charset=utf-8
 
 /hedged
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai
