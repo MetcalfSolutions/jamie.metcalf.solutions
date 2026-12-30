@@ -155,7 +155,7 @@
               if (window.grecaptcha && typeof window.grecaptcha.reset === 'function') {
                 window.grecaptcha.reset();
               }
-              statusEl.textContent = 'Almost there. Check your inbox and click the confirmation link to join the list.';
+              statusEl.textContent = "You're in! Check your inbox for your welcome note from Jamie.";
             } else {
               var msg = (json && json.message) || '';
               if (!msg && json && json.errors && json.errors.fields && json.errors.fields.email) {
