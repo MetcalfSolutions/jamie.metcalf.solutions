@@ -1,6 +1,12 @@
 (function () {
   var cfg = window.JAMIE_SITE_CONFIG || {};
 
+  function trackEvent(name, params) {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', name, params || {});
+    }
+  }
+
   function getContactEmail() {
     if (Array.isArray(cfg.contactParts) && cfg.contactParts.length === 2) {
       try {
@@ -93,6 +99,12 @@
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         a.textContent = s.label + (s.handle ? ' · ' + s.handle : '');
+        a.addEventListener('click', function () {
+          trackEvent('social_click', {
+            platform: (s.label || '').toLowerCase(),
+            link_url: a.href
+          });
+        });
         li.appendChild(a);
         socialList.appendChild(li);
       });
@@ -188,4 +200,33 @@
       }
     });
   }
+
+  // 6. GA4 Tier 1 & Tier 2 engagement tracking (non-breaking)
+  // 6a. Contact email reveal (capture location before section 3 replaces the button)
+  document.querySelectorAll('[data-email-reveal]').forEach(function (btn) {
+    var loc = btn.closest('footer') ? 'footer' : (btn.closest('#contact') ? 'contact' : 'page');
+    btn.addEventListener('click', function () {
+      trackEvent('contact_email_reveal', { location: loc });
+    });
+  });
+
+  // 6b. Cross-site links to hedged.metcalf.solutions
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    if (href.indexOf('hedged.metcalf.solutions') !== -1) {
+      var loc = 'page';
+      if (link.closest('header, nav')) loc = 'nav';
+      else if (link.classList.contains('hero-cover-link')) loc = 'cover';
+      else if (link.closest('.hero')) loc = 'hero';
+      else if (link.closest('#books')) loc = 'books_shelf';
+      else if (link.closest('footer')) loc = 'footer';
+      trackEvent('cross_site_click', {
+        destination_site: 'hedged.metcalf.solutions',
+        location: loc,
+        link_url: link.href
+      });
+    }
+  });
 })();
