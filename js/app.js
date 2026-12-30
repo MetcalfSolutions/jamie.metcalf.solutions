@@ -145,6 +145,12 @@
           .then(function (res) { return res.json(); })
           .then(function (json) {
             if (json && json.success) {
+              if (typeof window.gtag === 'function') {
+                window.gtag('event', 'waitlist_signup', {
+                  form_id: 'waitlist-form',
+                  method: 'mailerlite'
+                });
+              }
               form.reset();
               if (window.grecaptcha && typeof window.grecaptcha.reset === 'function') {
                 window.grecaptcha.reset();
